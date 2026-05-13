@@ -1,0 +1,15 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+mysql-connector-python
+jinja2
+python-multipart
+python-dotenv
+nltk
+langdetect
+googletrans==4.0.0-rc1
+pandas
+sentence-transformers
+pytest
+python-pptx
+PyPDF2

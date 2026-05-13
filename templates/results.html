@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Search Results</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="shell">
+      <section class="panel">
+        <h1>Results for {{ query }}</h1>
+        <p>Detected language: {{ detected_language }}</p>
+        {% if results %}
+          <div class="results">
+            {% for item in results %}
+              <article class="result-card">
+                <h2>{{ item.title }}</h2>
+                <p class="meta">{{ item.language }} · score {{ '%.4f'|format(item.score) }}</p>
+                <p>{{ item.snippet }}</p>
+              </article>
+            {% endfor %}
+          </div>
+        {% else %}
+          <p>No results found.</p>
+        {% endif %}
+      </section>
+    </main>
+  </body>
+</html>

@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Documentation - Multilingual IR System</title>
+    <meta name="description" content="Documentation for the Multilingual IR System" />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.12.0/dist/cdn.min.js"></script>
+
+    <style>
+      [x-cloak] { display: none !important; }
+      
+      :root {
+        --bg-primary: #ffffff;
+        --bg-secondary: #f8fbff;
+        --text-primary: #0f172a;
+        --text-secondary: #6b7280;
+        --border-color: #e2e8f0;
+      }
+      
+      body.theme-nocturne {
+        --bg-primary: #0f172a;
+        --bg-secondary: #1a2c4a;
+        --text-primary: #f1f5f9;
+        --text-secondary: #cbd5e1;
+        --border-color: #334155;
+      }
+      
+      body {
+        background-color: var(--bg-secondary);
+        color: var(--text-primary);
+        transition: background-color 0.4s ease, color 0.4s ease;
+      }
+      
+      .theme-transition {
+        transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
+      }
+      
+      .mesh-bg {
+        background-image:
+          radial-gradient(circle at 12% 18%, rgba(16, 185, 129, 0.18), transparent 36%),
+          radial-gradient(circle at 86% 22%, rgba(37, 99, 235, 0.24), transparent 40%),
+          radial-gradient(circle at 52% 86%, rgba(245, 158, 11, 0.18), transparent 34%),
+          linear-gradient(140deg, #f8fbff 0%, #eef4ff 45%, #f7fffb 100%);
+      }
+      
+      body.theme-nocturne .mesh-bg {
+        background-image:
+          radial-gradient(circle at 12% 18%, rgba(30, 58, 138, 0.12), transparent 36%),
+          radial-gradient(circle at 86% 22%, rgba(37, 99, 235, 0.15), transparent 40%),
+          radial-gradient(circle at 52% 86%, rgba(99, 102, 241, 0.12), transparent 34%),
+          linear-gradient(140deg, #0f172a 0%, #1a2c4a 45%, #1e293b 100%);
+      }
+      
+      .prose {
+        color: var(--text-primary);
+      }
+      
+      .prose h1, .prose h2, .prose h3 {
+        color: var(--text-primary);
+      }
+      
+      .prose a {
+        color: #2563eb;
+        text-decoration: underline;
+      }
+      
+      body.theme-nocturne .prose a {
+        color: #3b82f6;
+      }
+      
+      .prose code {
+        background-color: rgba(0, 0, 0, 0.1);
+        padding: 0.2rem 0.4rem;
+        border-radius: 0.25rem;
+        font-size: 0.875em;
+      }
+      
+      body.theme-nocturne .prose code {
+        background-color: rgba(255, 255, 255, 0.1);
+      }
+      
+      .prose pre {
+        background-color: rgba(0, 0, 0, 0.05);
+        border: 1px solid var(--border-color);
+        padding: 1rem;
+        border-radius: 0.5rem;
+        overflow-x: auto;
+      }
+      
+      body.theme-nocturne .prose pre {
+        background-color: rgba(0, 0, 0, 0.3);
+      }
+    </style>
+  </head>
+
+  <body class="mesh-bg min-h-screen font-body antialiased" x-data="docApp()" x-init="init()">
+    <div class="absolute -z-10 inset-0 overflow-hidden pointer-events-none">
+      <div class="absolute top-24 left-8 h-52 w-52 rounded-full bg-blue-100 blur-3xl opacity-50"></div>
+      <div class="absolute top-36 right-10 h-60 w-60 rounded-full bg-emerald-100 blur-3xl opacity-50"></div>
+      <div class="absolute bottom-8 left-1/3 h-44 w-44 rounded-full bg-amber-100 blur-3xl opacity-50"></div>
+    </div>
+
+    <main class="mx-auto w-full max-w-4xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10">
+      <div class="flex items-center justify-between mb-8">
+        <div>
+          <a href="/" class="inline-flex items-center gap-2 text-blue-600 hover:text-blue-700 transition-colors">
+            <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>
+            Back to Search
+          </a>
+        </div>
+        <!-- theme toggle removed -->
+      </div>
+
+      <article class="theme-transition rounded-2xl border px-8 py-10 shadow-sm" style="border-color: var(--border-color); background-color: var(--bg-primary);">
+        <div class="prose prose-sm max-w-none">
+          <h1>📚 Multilingual IR System Documentation</h1>
+          
+          <h2>Overview</h2>
+          <p>
+            A production-ready information retrieval system supporting cross-language search between English and Amharic. 
+            Built with FastAPI, featuring advanced language detection, query translation, and multiple ranking algorithms.
+          </p>
+
+          <h2>Features</h2>
+          <ul>
+            <li>🌍 <strong>Multilingual Support:</strong> English and Amharic language detection and processing</li>
+            <li>⚡ <strong>FastAPI Backend:</strong> Modern, async Python framework</li>
+            <li>💾 <strong>MySQL Persistence:</strong> SQLAlchemy ORM for data management</li>
+            <li>🔍 <strong>Advanced Retrieval:</strong> TF-IDF and BM25 ranking algorithms</li>
+            <li>🤖 <strong>Automatic Translation:</strong> Query translation via googletrans</li>
+            <li>✨ <strong>Modern UI:</strong> Responsive web interface with Light/Nocturne themes</li>
+            <li>📊 <strong>Evaluation Tools:</strong> Precision, recall, and P@K metrics</li>
+          </ul>
+
+          <h2>API Endpoints</h2>
+          
+          <h3>Search</h3>
+          <p><code>GET /api/search?q=query&ranking=bm25|tfidf&limit=10&page=1</code></p>
+          <p>Search across all indexed documents with automatic language detection and translation.</p>
+          
+          <h3>Upload Documents</h3>
+          <p><code>POST /api/upload</code></p>
+          <p>Ingest documents into the system for indexing.</p>
+
+          <h3>Language Detection</h3>
+          <p><code>GET /api/detect-language?text=your_text</code></p>
+          <p>Detect the language of input text.</p>
+
+          <h2>Getting Started</h2>
+          
+          <h3>1. Installation</h3>
+          <pre><code>git clone &lt;repo-url&gt;
+cd IR_Assignment
+pip install -r requirements.txt</code></pre>
+
+          <h3>2. Database Setup</h3>
+          <p>Create a MySQL database and update your <code>.env</code> file with credentials.</p>
+
+          <h3>3. Run the Server</h3>
+          <pre><code>uvicorn main:app --reload</code></pre>
+
+          <p>The application will be available at <code>http://localhost:8000</code></p>
+
+          <h2>Project Structure</h2>
+          <ul>
+            <li><code>core/</code> - IR core logic (ranking, retrieval, preprocessing)</li>
+            <li><code>api/</code> - FastAPI routes and endpoints</li>
+            <li><code>models/</code> - SQLAlchemy database models</li>
+            <li><code>templates/</code> - Jinja2/HTML web UI</li>
+            <li><code>utils/</code> - Configuration and utilities</li>
+            <li><code>tests/</code> - Unit tests and test data</li>
+          </ul>
+
+          <h2>Theme System</h2>
+          <p>The UI includes a premium theme toggle (Light/Nocturne) that:</p>
+          <ul>
+            <li>Persists user preference in browser localStorage</li>
+            <li>Provides smooth transitions between themes</li>
+            <li>Maintains optimal contrast and readability in both modes</li>
+            <li>Supports system-wide theme preference</li>
+          </ul>
+
+          <h2>Development Notes</h2>
+          <p><strong>Group Project Members:</strong> Developed as part of an Information Retrieval coursework</p>
+          <p><strong>Last Updated:</strong> May 2026</p>
+          <p><strong>License:</strong> MIT (or your project license)</p>
+
+          <hr class="my-8" style="border-color: var(--border-color);">
+          
+          <p style="font-size: 0.875rem; color: var(--text-secondary);">
+            For more information or issues, please visit the project repository or contact the development team.
+          </p>
+        </div>
+      </article>
+    </main>
+
+    <script>
+      function docApp() {
+        return {
+          /* theme toggling removed */
+          init() {
+            // no-op
+          }
+        };
+      }
+    </script>
+  </body>
+</html>

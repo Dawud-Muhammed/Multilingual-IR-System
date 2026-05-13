@@ -1,0 +1,575 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Multilingual IR System</title>
+    <meta name="description" content="Search across English and Amharic using a multilingual IR engine." />
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+
+    <script>
+      tailwind.config = {
+        theme: {
+          extend: {
+            fontFamily: {
+              heading: ['Space Grotesk', 'sans-serif'],
+              body: ['IBM Plex Sans', 'sans-serif'],
+            },
+            colors: {
+              brand: {
+                50: '#eef3ff',
+                100: '#dce7ff',
+                500: '#2563eb',
+                600: '#1e4fd4',
+                700: '#1a43b2'
+              },
+              mist: '#6b7280',
+              mint: '#10b981',
+              amberx: '#f59e0b'
+            },
+            boxShadow: {
+              glow: '0 20px 50px -20px rgba(37, 99, 235, 0.45)',
+              floaty: '0 20px 35px -22px rgba(15, 23, 42, 0.35)'
+            },
+            keyframes: {
+              rise: {
+                '0%': { opacity: 0, transform: 'translateY(16px)' },
+                '100%': { opacity: 1, transform: 'translateY(0)' }
+              },
+              pulseRing: {
+                '0%': { transform: 'scale(0.95)', opacity: 0.8 },
+                '100%': { transform: 'scale(1.08)', opacity: 0 }
+              }
+            },
+            animation: {
+              rise: 'rise 500ms ease-out both',
+              pulseRing: 'pulseRing 1.4s ease-out infinite'
+            }
+          }
+        }
+      }
+    </script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://unpkg.com/alpinejs@3.12.0/dist/cdn.min.js"></script>
+
+    <style>
+      [x-cloak] { display: none !important; }
+      .mesh-bg {
+        background-image:
+          radial-gradient(circle at 12% 18%, rgba(16, 185, 129, 0.18), transparent 36%),
+          radial-gradient(circle at 86% 22%, rgba(37, 99, 235, 0.24), transparent 40%),
+          radial-gradient(circle at 52% 86%, rgba(245, 158, 11, 0.18), transparent 34%),
+          linear-gradient(140deg, #f8fbff 0%, #eef4ff 45%, #f7fffb 100%);
+      }
+    </style>
+  </head>
+
+  <body class="mesh-bg min-h-screen text-slate-900 font-body antialiased">
+    <div class="absolute -z-10 inset-0 overflow-hidden pointer-events-none">
+      <div class="absolute top-24 left-8 h-52 w-52 rounded-full bg-brand-100 blur-3xl"></div>
+      <div class="absolute top-36 right-10 h-60 w-60 rounded-full bg-emerald-100 blur-3xl"></div>
+      <div class="absolute bottom-8 left-1/3 h-44 w-44 rounded-full bg-amber-100 blur-3xl"></div>
+    </div>
+
+    <main class="mx-auto w-full max-w-6xl px-4 py-6 sm:px-6 lg:px-10 lg:py-10" x-data="searchApp()" x-init="init()">
+      <section class="animate-rise">
+        <div class="theme-transition rounded-3xl border border-white/60 bg-white/70 shadow-glow backdrop-blur-xl p-5 sm:p-8 lg:p-10">
+          <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-6">
+            <div class="max-w-2xl">
+              <span class="inline-flex items-center gap-2 rounded-full border border-brand-100 bg-brand-50 px-3 py-1 text-xs font-medium text-brand-700">
+                <span class="relative flex h-2.5 w-2.5">
+                  <span class="absolute inline-flex h-full w-full rounded-full bg-brand-500 opacity-75 animate-pulseRing"></span>
+                  <span class="relative inline-flex rounded-full h-2.5 w-2.5 bg-brand-600"></span>
+                </span>
+                🔍 Information Retrieval Group Project
+              </span>
+              <h1 class="mt-4 font-heading text-3xl font-semibold tracking-tight text-slate-900 sm:text-5xl">
+                Multilingual IR System
+              </h1>
+              <p class="mt-3 text-sm sm:text-base text-mist leading-relaxed">
+                Search across English and Amharic with fast retrieval, intelligent language detection, and modern relevance insights.
+              </p>
+            </div>
+
+            <div class="grid grid-cols-3 gap-2 sm:gap-3 text-center">
+              <div class="rounded-2xl bg-white/80 border border-slate-100 px-3 py-3 shadow-sm theme-transition">
+                <div class="text-xs text-mist">Mode</div>
+                <div class="text-sm sm:text-base font-semibold text-slate-900">Live</div>
+              </div>
+              <div class="rounded-2xl bg-white/80 border border-slate-100 px-3 py-3 shadow-sm theme-transition">
+                <div class="text-xs text-mist">Latency</div>
+                <div class="text-sm sm:text-base font-semibold text-slate-900"><span x-text="queryTimeMs ?? '--'"></span>ms</div>
+              </div>
+              <div class="rounded-2xl bg-white/80 border border-slate-100 px-3 py-3 shadow-sm theme-transition">
+                <div class="text-xs text-mist">Results</div>
+                <div class="text-sm sm:text-base font-semibold text-slate-900"><span x-text="totalCount ?? 0"></span></div>
+              </div>
+            </div>
+            
+            <div class="flex items-center gap-2">
+              <!-- theme toggle removed per request -->
+            </div>
+          </div>
+
+          <div class="mt-7 rounded-2xl border border-slate-200/70 bg-white/90 p-4 sm:p-5 shadow-floaty theme-transition">
+            <div class="flex flex-col gap-4">
+              <div class="relative" @click.outside="showSuggestions = false">
+                <label for="query" class="sr-only">Search query</label>
+                <input
+                  id="query"
+                  x-model="query"
+                  @focus="showSuggestions = suggestions.length > 0"
+                  @input="onInput"
+                  @keydown.enter.prevent="submitSearch()"
+                  type="search"
+                  aria-label="Search in English or Amharic"
+                  placeholder="Enter your query in English or Amharic..."
+                  class="w-full rounded-2xl border border-slate-200 bg-white px-5 py-4 pr-32 text-base sm:text-lg shadow-sm outline-none transition-all duration-300 focus:border-brand-500 focus:ring-4 focus:ring-brand-100 theme-transition"
+                />
+
+                <div class="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-500">
+                  <span x-text="query.length"></span> chars
+                </div>
+
+                <div x-cloak x-show="showSuggestions" x-transition class="absolute z-30 mt-2 w-full overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg theme-transition">
+                  <div class="border-b border-slate-100 px-4 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500 theme-transition">Recent searches</div>
+                  <ul class="max-h-56 overflow-auto">
+                    <template x-for="(s, i) in suggestions" :key="i">
+                      <li>
+                        <button @click="selectSuggestion(s)" class="w-full px-4 py-2.5 text-left text-sm hover:bg-slate-50 transition theme-transition" x-text="s"></button>
+                      </li>
+                    </template>
+                  </ul>
+                </div>
+              </div>
+
+              <div class="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+                <div class="flex flex-wrap items-center gap-2">
+                  <div
+                    class="inline-flex items-center gap-2 border-2 rounded-full px-4 py-2 text-sm font-semibold theme-transition"
+                    :class="detectedLanguage === 'en' ? 'border-emerald-400 bg-emerald-50 text-emerald-700' : detectedLanguage === 'am' ? 'border-amberx bg-amber-50 text-amber-700' : 'border-slate-300 bg-slate-50 text-slate-600'"
+                    aria-live="polite"
+                  >
+                    <template x-if="detecting">
+                      <svg class="h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+                      </svg>
+                    </template>
+                    <span x-text="detecting ? 'Detecting...' : languageBadgeText()"></span>
+                  </div>
+
+                  <div class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 theme-transition">
+                    <span class="font-medium">Sort:</span>
+                    <label class="inline-flex items-center gap-1">
+                      <input type="radio" name="sort" value="relevance" x-model="sortBy" class="accent-brand-600" />
+                      Relevance
+                    </label>
+                    <label class="inline-flex items-center gap-1">
+                      <input type="radio" name="sort" value="date" x-model="sortBy" class="accent-brand-600" />
+                      Date
+                    </label>
+                  </div>
+
+                  <label class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 theme-transition">
+                    <span class="font-medium">Filter:</span>
+                    <select x-model="filterLanguage" class="border-0 bg-transparent text-xs font-medium text-slate-700 focus:ring-0 theme-transition">
+                      <option value="all">All</option>
+                      <option value="en">English</option>
+                      <option value="am">Amharic</option>
+                    </select>
+                  </label>
+                </div>
+
+                <div class="flex items-center gap-2">
+                  <button 
+  @click="submitSearch()" 
+  class="rounded-xl bg-blue-600 px-5 py-2.5 text-sm font-semibold text-white shadow-md transition-all duration-300 hover:bg-blue-700 hover:-translate-y-0.5 focus:outline-none focus:ring-4 focus:ring-blue-200 theme-transition"
+>
+  Search
+</button>
+                  <button @click="clearSearch()" class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-50 theme-transition">
+                    Clear
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="mt-7 animate-rise" style="animation-delay:120ms" aria-live="polite">
+        <div class="flex flex-wrap items-center justify-between gap-3 mb-4 px-1">
+          <div class="text-sm text-slate-600 theme-transition">
+            <template x-if="totalCount !== null">
+              <p>
+                Found <span class="font-semibold text-slate-900 theme-transition" x-text="totalCount"></span>
+                results
+                <template x-if="query.length">
+                  <span>for "<span class="font-medium theme-transition" x-text="query"></span>"</span>
+                </template>
+                in <span class="font-medium text-slate-900 theme-transition" x-text="queryTimeMs ?? 0"></span> ms
+              </p>
+            </template>
+          </div>
+
+          <template x-if="loading">
+            <div class="inline-flex items-center gap-2 rounded-full bg-white px-3 py-1.5 text-sm text-slate-600 border border-slate-200 shadow-sm theme-transition">
+              <svg class="h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v4a4 4 0 00-4 4H4z"></path>
+              </svg>
+              Searching
+            </div>
+          </template>
+        </div>
+
+        <div x-cloak x-show="error" x-text="error" class="mb-4 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 shadow-sm theme-transition" role="alert"></div>
+
+        <template x-if="!loading && results.length === 0">
+          <div class="rounded-2xl border border-slate-200 bg-white/80 p-8 text-center shadow-sm theme-transition">
+            <h2 class="font-heading text-2xl text-slate-900 theme-transition">No results found</h2>
+            <p class="mt-2 text-sm text-slate-600 theme-transition">Try alternate wording, shorter phrases, or a different language variant.</p>
+            <div class="mt-4 flex flex-wrap justify-center gap-2" x-show="suggestions.length > 0">
+              <template x-for="(s, i) in suggestions" :key="i">
+                <button @click="selectSuggestion(s)" class="rounded-full border border-slate-200 bg-white px-3 py-1.5 text-xs text-slate-600 hover:bg-slate-50 theme-transition" x-text="s"></button>
+              </template>
+            </div>
+          </div>
+        </template>
+
+        <div class="space-y-4">
+          <template x-for="result in visibleResults" :key="result.id">
+            <article class="group rounded-2xl border border-slate-200/80 bg-white/90 p-5 shadow-sm transition-all duration-300 hover:-translate-y-0.5 hover:shadow-floaty hover:border-brand-200 theme-transition">
+              <div class="flex flex-col gap-4 md:flex-row md:items-start md:justify-between">
+                <div class="min-w-0 flex-1">
+                  <h3 class="font-heading text-xl text-slate-900 leading-tight theme-transition">
+                    <a :href="result.source && result.source.startsWith('http') ? result.source : '#'" target="_blank" rel="noopener noreferrer" class="hover:text-brand-700 transition-colors" x-text="result.title || 'Untitled Document'"></a>
+                  </h3>
+
+                  <div class="mt-2 flex flex-wrap items-center gap-2 text-xs">
+                    <span class="rounded-full border px-2.5 py-1 font-medium theme-transition"
+                      :class="result.language === 'am' ? 'border-amber-300 bg-amber-50 text-amber-700' : 'border-emerald-300 bg-emerald-50 text-emerald-700'"
+                      x-text="result.language === 'am' ? 'Amharic' : 'English'">
+                    </span>
+                    <span class="text-slate-300 theme-transition">|</span>
+                    <span class="text-slate-500 theme-transition" x-text="result.source || 'Source not specified'"></span>
+                    <template x-if="result.date">
+                      <span class="text-slate-300 theme-transition">| <time class="text-slate-500 theme-transition" x-text="result.date"></time></span>
+                    </template>
+                  </div>
+
+                  <p class="mt-3 text-sm text-slate-600 leading-relaxed theme-transition" x-html="truncateSnippet(result.snippet || result.content)"></p>
+                </div>
+
+                <aside class="w-full md:w-52 md:flex-shrink-0 rounded-xl border border-slate-200 bg-slate-50/80 p-3 theme-transition">
+                  <div class="text-xs uppercase tracking-wide text-slate-500 theme-transition">Relevance</div>
+                  <div class="mt-2 h-3 rounded-full bg-slate-200 overflow-hidden theme-transition">
+                    <div class="h-full rounded-full transition-all duration-500"
+                      :style="`width: ${formatRelevanceScore(result.score)}%`"
+                      :class="formatRelevanceClass(result.score)">
+                    </div>
+                  </div>
+                  <div class="mt-2 text-sm font-semibold text-slate-700 theme-transition" x-text="Math.round(formatRelevanceScore(result.score)) + '% Relevant'"></div>
+                </aside>
+              </div>
+            </article>
+          </template>
+        </div>
+
+        <div class="mt-6 text-center">
+          <template x-if="results.length > visibleResults.length">
+            <button @click="loadMore()" class="rounded-xl border border-slate-200 bg-white px-5 py-2.5 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 hover:shadow theme-transition">
+              Load More
+            </button>
+          </template>
+        </div>
+      </section>
+
+      <footer class="mt-10 border-t theme-transition" style="border-color: var(--border-color)" x-data="{ docUrl: '/docs' }">
+        <div class="pt-5 text-center text-sm" style="color: var(--text-secondary)">
+          <p>
+            Multilingual IR Platform · Developed by Group 4 members · 
+            <a href="/docs" class="font-medium text-brand-600 hover:text-brand-700 hover:underline transition-colors">
+              Documentation
+            </a>
+          </p>
+        </div>
+      </footer>
+    </main>
+
+    <script>
+      function searchApp() {
+        return {
+          query: '',
+          results: [],
+          visibleCount: 10,
+          loading: false,
+          error: '',
+          detectedLanguage: null,
+          detecting: false,
+          lastSearchTime: 0,
+          debounceTimer: null,
+          suggestions: [],
+          showSuggestions: false,
+          totalCount: null,
+          queryTimeMs: null,
+          filterLanguage: 'all',
+          sortBy: 'relevance',
+
+          init() {
+            this.loadHistory();
+          },
+
+          /* theme toggling removed */
+
+          onInput() {
+            this.showSuggestions = this.query.length > 0 && this.suggestions.length > 0;
+            clearTimeout(this.debounceTimer);
+            this.debounceTimer = setTimeout(() => {
+              this.detectLanguage();
+              if (this.query.trim().length) {
+                this.performSearch();
+              }
+            }, 300);
+          },
+
+          async detectLanguage() {
+            if (!this.query || !this.query.trim()) {
+              this.detectedLanguage = null;
+              return;
+            }
+
+            this.detecting = true;
+            try {
+              const params = new URLSearchParams({ text: this.query });
+              const controller = new AbortController();
+              const timeout = setTimeout(() => controller.abort(), 4000);
+              const res = await fetch(`/api/detect-language?${params.toString()}`, { signal: controller.signal });
+              clearTimeout(timeout);
+
+              if (!res.ok) {
+                throw new Error('Language detection failed');
+              }
+
+              const data = await res.json();
+              this.detectedLanguage = data.language || null;
+            } catch (_err) {
+              this.detectedLanguage = null;
+            } finally {
+              this.detecting = false;
+            }
+          },
+
+          languageBadgeText() {
+            if (this.detectedLanguage === 'en') return '🇬🇧 English';
+            if (this.detectedLanguage === 'am') return '🇪🇹 Amharic';
+            return 'Detection idle';
+          },
+
+          async performSearch() {
+            if (!this.query || !this.query.trim()) {
+              this.results = [];
+              this.totalCount = 0;
+              this.queryTimeMs = 0;
+              return;
+            }
+
+            this.loading = true;
+            this.error = '';
+            const start = performance.now();
+
+            try {
+              const params = new URLSearchParams({
+                q: this.query,
+                limit: String(this.visibleCount),
+                page: '1',
+              });
+
+              const controller = new AbortController();
+              const timeout = setTimeout(() => controller.abort(), 8000);
+              const res = await fetch(`/api/search?${params.toString()}`, { signal: controller.signal });
+              clearTimeout(timeout);
+
+              if (!res.ok) {
+                const text = await res.text();
+                throw new Error(text || 'Search failed');
+              }
+
+              const data = await res.json();
+              const items = (data.results || data.items || []).map((r) => ({
+                id: r.id,
+                title: r.title,
+                content: r.content,
+                snippet: r.snippet || (r.content ? r.content.slice(0, 200) : ''),
+                language: r.language,
+                score: r.relevance_score ?? r.score ?? r.score_raw ?? 0,
+                source: r.source,
+                date: r.date,
+              }));
+
+              this.results = items.filter((it) => (this.filterLanguage === 'all' ? true : it.language === this.filterLanguage));
+
+              if (this.sortBy === 'date') {
+                this.results.sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+              } else {
+                this.results.sort((a, b) => (b.score || 0) - (a.score || 0));
+              }
+
+              this.totalCount = data.total_count ?? this.results.length;
+              this.queryTimeMs = Math.max(0, Math.round(performance.now() - start));
+              this.saveHistory(this.query);
+              this.showSuggestions = false;
+            } catch (err) {
+              if (err.name === 'AbortError') {
+                this.error = 'Search timed out. Please try again.';
+              } else {
+                this.error = err.message || String(err);
+              }
+            } finally {
+              this.loading = false;
+            }
+          },
+
+          submitSearch() {
+            clearTimeout(this.debounceTimer);
+            this.performSearch();
+          },
+
+          clearSearch() {
+            this.query = '';
+            this.results = [];
+            this.totalCount = 0;
+            this.queryTimeMs = 0;
+            this.error = '';
+            this.detectedLanguage = null;
+            this.showSuggestions = false;
+          },
+
+          loadMore() {
+            this.visibleCount += 10;
+            this.performSearch();
+          },
+
+          formatRelevanceScore(raw) {
+            if (!this.results || this.results.length === 0) return 0;
+            const max = Math.max(...this.results.map((r) => Math.abs(r.score || 0)), 1);
+            return Math.min(100, ((raw || 0) / max) * 100);
+          },
+
+          formatRelevanceClass(raw) {
+            const pct = this.formatRelevanceScore(raw);
+            if (pct > 80) return 'bg-emerald-500';
+            if (pct > 50) return 'bg-amber-400';
+            return 'bg-rose-400';
+          },
+
+          sanitizeSnippetText(text) {
+            const raw = typeof text === 'string' ? text : String(text ?? '');
+            const normalized = raw.normalize('NFC').replace(/\r\n?/g, '\n');
+            let cleaned = '';
+
+            for (const ch of normalized) {
+              const cp = ch.codePointAt(0);
+              const isAsciiPrintable = cp >= 0x20 && cp <= 0x7e;
+              const isAllowedWhitespace = ch === '\n' || ch === '\t';
+
+              // Preserve Ethiopic (Ge'ez) blocks explicitly.
+              const isGeez =
+                (cp >= 0x1200 && cp <= 0x137f) ||
+                (cp >= 0x1380 && cp <= 0x139f) ||
+                (cp >= 0x2d80 && cp <= 0x2ddf) ||
+                (cp >= 0xab00 && cp <= 0xab2f);
+
+              const isControl = (cp <= 0x1f || cp === 0x7f || (cp >= 0x80 && cp <= 0x9f));
+              if (isControl && !isAllowedWhitespace) {
+                continue;
+              }
+
+              if (isAsciiPrintable || isAllowedWhitespace || isGeez || cp > 0x9f) {
+                cleaned += ch;
+              }
+            }
+
+            return cleaned
+              .replace(/\uFFFD/g, '')
+              .replace(/\t/g, ' ')
+              .replace(/[ ]{2,}/g, ' ')
+              .replace(/\n{3,}/g, '\n\n')
+              .trim();
+          },
+
+          escapeHtml(text) {
+            return text
+              .replace(/&/g, '&amp;')
+              .replace(/</g, '&lt;')
+              .replace(/>/g, '&gt;')
+              .replace(/"/g, '&quot;')
+              .replace(/'/g, '&#39;');
+          },
+
+          truncateSnippet(text) {
+            const cleaned = this.sanitizeSnippetText(text);
+            if (!cleaned) return '';
+
+            const max = 200;
+            if (cleaned.length <= max) {
+              return this.escapeHtml(cleaned).replace(/\n/g, '<br>');
+            }
+
+            const snippet = cleaned.slice(0, max);
+            const lastPunct = Math.max(
+              snippet.lastIndexOf('.'),
+              snippet.lastIndexOf('!'),
+              snippet.lastIndexOf('?'),
+              snippet.lastIndexOf('።'),
+              snippet.lastIndexOf('፧'),
+              snippet.lastIndexOf('፨')
+            );
+            const finalText =
+              lastPunct > Math.floor(max * 0.5)
+                ? snippet.slice(0, lastPunct + 1) + '...'
+                : snippet + '...';
+
+            return this.escapeHtml(finalText).replace(/\n/g, '<br>');
+          },
+
+          saveHistory(q) {
+            try {
+              if (!q || !q.trim()) return;
+              const key = 'mir_history_v1';
+              const existing = JSON.parse(localStorage.getItem(key) || '[]');
+              const dedup = [q].concat(existing.filter((s) => s !== q)).slice(0, 5);
+              localStorage.setItem(key, JSON.stringify(dedup));
+              this.suggestions = dedup;
+            } catch (_e) {
+              // ignore storage errors
+            }
+          },
+
+          loadHistory() {
+            try {
+              const key = 'mir_history_v1';
+              this.suggestions = JSON.parse(localStorage.getItem(key) || '[]');
+            } catch (_e) {
+              this.suggestions = [];
+            }
+          },
+
+          selectSuggestion(s) {
+            this.query = s;
+            this.showSuggestions = false;
+            this.performSearch();
+          },
+
+          get visibleResults() {
+            return this.results.slice(0, this.visibleCount);
+          },
+        };
+      }
+    </script>
+  </body>
+</html>
