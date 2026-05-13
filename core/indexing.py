@@ -3,17 +3,14 @@ from __future__ import annotations
 import logging
 import os
 import re
-import unicodedata
 from collections import defaultdict
 from dataclasses import dataclass, field
 from math import log
 from typing import Any, DefaultDict, Dict, Iterable, List
 
 import mysql.connector
-import nltk
-from nltk.corpus import stopwords
-from nltk.stem import PorterStemmer
 
+from core.preprocessing import preprocess_text
 from core.translation import translate_text
 
 
@@ -21,27 +18,6 @@ logger = logging.getLogger(__name__)
 
 ETHIOPIC_RE = re.compile(r"[\u1200-\u137F]")
 LATIN_RE = re.compile(r"[A-Za-z]")
-ENGLISH_TOKEN_RE = re.compile(r"[A-Za-z0-9]+(?:'[A-Za-z0-9]+)?")
-AMHARIC_TOKEN_RE = re.compile(r"[\u1200-\u137F]+")
-WHITESPACE_RE = re.compile(r"\s+")
-PUNCT_RE = re.compile(r"[^\w\s\u1200-\u137F]+", re.UNICODE)
-
-AMHARIC_STOPWORDS = {
-    "እና",
-    "ነው",
-    "እንደ",
-    "የ",
-    "በ",
-    "ለ",
-    "ከ",
-    "ስለ",
-    "ላይ",
-    "ይህ",
-    "ያ",
-}
-
-_ENGLISH_STOPWORDS_CACHE: set[str] | None = None
-_PORTER_STEMMER = PorterStemmer()
 
 
 @dataclass
@@ -177,10 +153,10 @@ class IRCore:
 
         language = (language or self.detect_language(text)).lower()
         if language.startswith("en"):
-            return self._preprocess_english(text)
+            return preprocess_text(text, "en")
         if language.startswith("am"):
-            return self._preprocess_amharic(text)
-        return self._preprocess_generic(text)
+            return preprocess_text(text, "am")
+        return preprocess_text(text, language)
 
     def load_documents(self, documents: list[dict[str, Any]]) -> list[dict[str, Any]]:
         """Validate and normalize a batch of source documents."""
@@ -537,108 +513,6 @@ class IRCore:
             )
 
         return results
-
-    def _preprocess_english(self, text: str) -> list[str]:
-        normalized = self._normalize_common(text).lower()
-        tokens = ENGLISH_TOKEN_RE.findall(normalized)
-        stop_words = self._english_stopwords()
-        processed: list[str] = []
-
-        for token in tokens:
-            if token in stop_words:
-                continue
-            stemmed = _PORTER_STEMMER.stem(token)
-            if stemmed:
-                processed.append(stemmed)
-
-        return processed
-
-    def _preprocess_amharic(self, text: str) -> list[str]:
-        normalized = self._normalize_common(text)
-        normalized = self._normalize_amharic_text(normalized)
-        tokens = AMHARIC_TOKEN_RE.findall(normalized)
-        processed: list[str] = []
-
-        for token in tokens:
-            if token in AMHARIC_STOPWORDS:
-                continue
-            processed.append(self._light_amharic_normalize(token))
-
-        return [token for token in processed if token]
-
-    def _preprocess_generic(self, text: str) -> list[str]:
-        normalized = self._normalize_common(text).lower()
-        return [token for token in re.findall(r"\w+", normalized) if token]
-
-    def _normalize_common(self, text: str) -> str:
-        text = unicodedata.normalize("NFKC", str(text))
-        text = text.replace("\u200c", "").replace("\u200d", "")
-        text = WHITESPACE_RE.sub(" ", text)
-        return text.strip()
-
-    def _normalize_amharic_text(self, text: str) -> str:
-        text = unicodedata.normalize("NFKC", text)
-        text = text.replace("\u200c", "").replace("\u200d", "")
-        text = PUNCT_RE.sub(" ", text)
-        text = WHITESPACE_RE.sub(" ", text)
-        return text.strip()
-
-    def _light_amharic_normalize(self, token: str) -> str:
-        token = token.strip()
-        for suffix in ("ዎች", "ኛ", "ች", "ው", "ን", "ም"):
-            if token.endswith(suffix) and len(token) > len(suffix) + 1:
-                return token[: -len(suffix)]
-        return token
-
-    def _english_stopwords(self) -> set[str]:
-        global _ENGLISH_STOPWORDS_CACHE
-        if _ENGLISH_STOPWORDS_CACHE is not None:
-            return _ENGLISH_STOPWORDS_CACHE
-
-        try:
-            try:
-                stopwords.words("english")
-            except LookupError:
-                nltk.download("stopwords", quiet=True)
-            _ENGLISH_STOPWORDS_CACHE = set(stopwords.words("english"))
-        except Exception:
-            _ENGLISH_STOPWORDS_CACHE = {
-                "a",
-                "an",
-                "and",
-                "are",
-                "as",
-                "at",
-                "be",
-                "but",
-                "by",
-                "for",
-                "if",
-                "in",
-                "into",
-                "is",
-                "it",
-                "no",
-                "not",
-                "of",
-                "on",
-                "or",
-                "such",
-                "that",
-                "the",
-                "their",
-                "then",
-                "there",
-                "these",
-                "they",
-                "this",
-                "to",
-                "was",
-                "will",
-                "with",
-            }
-
-        return _ENGLISH_STOPWORDS_CACHE
 
     def _connect(self, *, connect_database: bool = True) -> mysql.connector.MySQLConnection:
         config = self.db_config.copy()

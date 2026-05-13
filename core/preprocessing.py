@@ -1,4 +1,5 @@
 import re
+import unicodedata
 from functools import lru_cache
 from typing import List
 
@@ -8,20 +9,86 @@ from nltk.stem import PorterStemmer
 
 
 AMHARIC_STOPWORDS = {
-    "እና",
+    "አለ",
+    "አሉ",
+    "ነበር",
+    "ነበሩ",
     "ነው",
-    "እንደ",
-    "የ",
-    "በ",
-    "ለ",
-    "ከ",
-    "ስለ",
-    "ላይ",
+    "ናቸው",
+    "ነች",
+    "ነኝ",
+    "ነህ",
+    "ነሽ",
     "ይህ",
+    "ይች",
     "ያ",
+    "ያለ",
+    "ያሉ",
+    "እኔ",
+    "አንተ",
+    "አንቺ",
+    "እሱ",
+    "እሷ",
+    "እኛ",
+    "እናንተ",
+    "እነሱ",
+    "እና",
+    "ወይም",
+    "ግን",
+    "ምክንያቱም",
+    "ስለዚህ",
+    "ከዚህ",
+    "እንደ",
+    "እንዲ",
+    "እዚህ",
+    "እዚያ",
+    "የ",
+    "ለ",
+    "በ",
+    "ከ",
+    "ወደ",
+    "ላይ",
+    "ውስጥ",
+    "ስለ",
+    "ብቻ",
+    "ሁሉ",
+    "በጣም",
+    "እጅግ",
+    "ብዙ",
+    "አንድ",
+    "ሁለት",
+    "ሶስት",
+    "አሁን",
+    "ቀድሞ",
+    "ኋላ",
+    "ዛሬ",
+    "ትናንት",
+    "ነገ",
+    "ማን",
+    "ምን",
+    "የት",
+    "መቼ",
+    "እንዴት",
+    "ለምን",
 }
 
 stemmer = PorterStemmer()
+LATIN_UPPER_RE = re.compile(r"[A-Z]")
+TOKEN_RE = re.compile(r"[A-Za-z0-9]+(?:'[A-Za-z0-9]+)?|[\u1200-\u137F]+")
+GENERIC_TOKEN_RE = re.compile(r"\w+", re.UNICODE)
+AMHARIC_SUFFIXES = (
+    "ዎችን",
+    "ዎች",
+    "ኦች",
+    "ኛው",
+    "ኞች",
+    "ችን",
+    "ች",
+    "ኛ",
+    "ው",
+    "ን",
+    "ም",
+)
 
 
 def _ensure_nltk_resources() -> None:
@@ -38,30 +105,45 @@ def _english_stopwords() -> set[str]:
 
 
 def normalize_text(text: str) -> str:
-    return re.sub(r"\s+", " ", text.strip().lower())
+    normalized = unicodedata.normalize("NFC", str(text))
+    normalized = normalized.replace("\u200c", "").replace("\u200d", "")
+    return re.sub(r"\s+", " ", normalized.strip())
+
+
+def _lowercase_latin_only(text: str) -> str:
+    return LATIN_UPPER_RE.sub(lambda match: match.group(0).lower(), text)
 
 
 def tokenize(text: str) -> List[str]:
-    return re.findall(r"[\w\u1200-\u137F]+", text.lower())
+    return TOKEN_RE.findall(text)
 
 
 def preprocess_text(text: str, language: str) -> List[str]:
     normalized = normalize_text(text)
-    tokens = tokenize(normalized)
 
-    if language == "en":
+    lang = (language or "").lower()
+    if lang == "en":
+        tokens = tokenize(_lowercase_latin_only(normalized))
+    elif lang == "am":
+        tokens = re.findall(r"[\u1200-\u137F]+", normalized)
+    else:
+        tokens = GENERIC_TOKEN_RE.findall(_lowercase_latin_only(normalized))
+
+    if lang == "en":
         stop_words = _english_stopwords()
         return [stemmer.stem(token) for token in tokens if token not in stop_words]
 
-    if language == "am":
+    if lang == "am":
         filtered = [token for token in tokens if token not in AMHARIC_STOPWORDS]
-        return [_simple_amharic_stem(token) for token in filtered]
+        return [stemmed for stemmed in (_simple_amharic_stem(token) for token in filtered) if stemmed]
 
     return tokens
 
 
 def _simple_amharic_stem(token: str) -> str:
-    for suffix in ("ዎች", "ኛ", "ች", "ው", "ን", "ም"):
-        if token.endswith(suffix) and len(token) > len(suffix) + 1:
-            return token[: -len(suffix)]
-    return token
+    stemmed = token
+    for suffix in AMHARIC_SUFFIXES:
+        # Allow deterministic stacked stripping while protecting very short stems.
+        while stemmed.endswith(suffix) and len(stemmed) > len(suffix) + 2:
+            stemmed = stemmed[: -len(suffix)]
+    return stemmed

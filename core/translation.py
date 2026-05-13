@@ -1,26 +1,26 @@
 import logging
 
 try:
-    from googletrans import Translator
+    from deep_translator import GoogleTranslator
 except ImportError:  # pragma: no cover - optional dependency fallback
-    Translator = None
+    GoogleTranslator = None
 
 
 logger = logging.getLogger(__name__)
-_translator = Translator() if Translator is not None else None
 
 
 def translate_text(text: str, dest_language: str) -> str:
     if not text:
         return ""
 
-    if _translator is None:
-        logger.warning("googletrans is unavailable; returning the original text")
+    if GoogleTranslator is None:
+        logger.warning("deep-translator is unavailable; returning the original text")
         return text
 
     try:
-        result = _translator.translate(text, dest=dest_language)
-        return result.text
+        translator = GoogleTranslator(source="auto", target=dest_language)
+        result = translator.translate(text)
+        return str(result)
     except Exception as exc:  # pragma: no cover - network-dependent fallback
         logger.exception("Translation failed: %s", exc)
         return text
