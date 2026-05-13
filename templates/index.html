@@ -162,6 +162,20 @@
                     <span x-text="detecting ? 'Detecting...' : languageBadgeText()"></span>
                   </div>
 
+                  <label class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 theme-transition">
+                    <span class="font-medium">Ranking:</span>
+                    <select x-model="ranking" class="border-0 bg-transparent text-xs font-medium text-slate-700 focus:ring-0 theme-transition">
+                      <option value="bm25">BM25</option>
+                      <option value="tfidf">TF-IDF</option>
+                      <option value="semantic">Semantic</option>
+                    </select>
+                  </label>
+
+                  <label x-cloak x-show="ranking === 'semantic'" class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 theme-transition">
+                    <span class="font-medium">Min similarity:</span>
+                    <input type="number" min="0" max="1" step="0.05" x-model.number="semanticMinSimilarity" class="w-20 border-0 bg-transparent text-xs font-medium text-slate-700 focus:ring-0 theme-transition" />
+                  </label>
+
                   <div class="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs text-slate-600 theme-transition">
                     <span class="font-medium">Sort:</span>
                     <label class="inline-flex items-center gap-1">
@@ -317,6 +331,8 @@
           showSuggestions: false,
           totalCount: null,
           queryTimeMs: null,
+          ranking: 'bm25',
+          semanticMinSimilarity: 0.05,
           filterLanguage: 'all',
           sortBy: 'relevance',
 
@@ -385,9 +401,13 @@
             try {
               const params = new URLSearchParams({
                 q: this.query,
-                limit: String(this.visibleCount),
-                page: '1',
+                ranking: this.ranking,
+                top_k: String(this.visibleCount),
               });
+
+              if (this.ranking === 'semantic') {
+                params.set('min_similarity', String(this.semanticMinSimilarity));
+              }
 
               const controller = new AbortController();
               const timeout = setTimeout(() => controller.abort(), 8000);

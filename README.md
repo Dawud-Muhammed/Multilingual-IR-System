@@ -8,7 +8,7 @@ Production-ready starter project for cross-language information retrieval betwee
 - MySQL persistence through SQLAlchemy
 - Upload and ingest documents through API endpoints
 - Language detection with `langdetect`
-- Query translation with `googletrans`
+- Query translation with `deep-translator`
 - Preprocessing for English and Amharic
 - In-memory inverted index with TF-IDF and BM25 ranking
 - Jinja2 web UI
@@ -35,7 +35,19 @@ The application defaults to `localhost`, `root`, and an empty password for XAMPP
 ## API
 
 - `POST /api/upload` to ingest documents
-- `GET /api/search?q=...&ranking=bm25|tfidf` to search
+- `GET /api/search?q=...&ranking=bm25|tfidf|semantic&top_k=10&min_similarity=0.05` to search
+- `GET /api/detect-language?text=...` to detect the input language
+
+## Dataset Description
+
+Use the table below to document the corpus that powers the assignment submission. If you do not have final numbers yet, keep the placeholder values and replace them before submission.
+
+| Item | Value |
+| --- | --- |
+| Total documents | [Fill in exact count, target range: 5-20] |
+| Source categories | [e.g. news, education, government] |
+| English documents | [Fill in count] |
+| Amharic documents | [Fill in count] |
 
 ## Project layout
 

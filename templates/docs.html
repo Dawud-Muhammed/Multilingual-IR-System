@@ -134,7 +134,7 @@
             <li>⚡ <strong>FastAPI Backend:</strong> Modern, async Python framework</li>
             <li>💾 <strong>MySQL Persistence:</strong> SQLAlchemy ORM for data management</li>
             <li>🔍 <strong>Advanced Retrieval:</strong> TF-IDF and BM25 ranking algorithms</li>
-            <li>🤖 <strong>Automatic Translation:</strong> Query translation via googletrans</li>
+            <li>🤖 <strong>Automatic Translation:</strong> Query translation via deep-translator</li>
             <li>✨ <strong>Modern UI:</strong> Responsive web interface with Light/Nocturne themes</li>
             <li>📊 <strong>Evaluation Tools:</strong> Precision, recall, and P@K metrics</li>
           </ul>
@@ -142,8 +142,8 @@
           <h2>API Endpoints</h2>
           
           <h3>Search</h3>
-          <p><code>GET /api/search?q=query&ranking=bm25|tfidf&limit=10&page=1</code></p>
-          <p>Search across all indexed documents with automatic language detection and translation.</p>
+          <p><code>GET /api/search?q=query&ranking=bm25|tfidf|semantic&top_k=10&min_similarity=0.05</code></p>
+          <p>Search across all indexed documents with automatic language detection and translation. The <code>min_similarity</code> parameter is used for semantic ranking.</p>
           
           <h3>Upload Documents</h3>
           <p><code>POST /api/upload</code></p>
@@ -151,7 +151,36 @@
 
           <h3>Language Detection</h3>
           <p><code>GET /api/detect-language?text=your_text</code></p>
-          <p>Detect the language of input text.</p>
+          <p>Detect the language of input text and return <code>{"text":"...","language":"en|am|unknown"}</code>.</p>
+
+          <h2>Dataset Description</h2>
+          <p>The assignment expects a small, clearly described dataset in the 5-20 document range. Fill in the table below with the actual corpus used for grading or demo runs.</p>
+          <table>
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Details</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>Total documents</td>
+                <td>[Fill in exact count, target range: 5-20]</td>
+              </tr>
+              <tr>
+                <td>Source categories</td>
+                <td>[e.g. news, education, government]</td>
+              </tr>
+              <tr>
+                <td>English documents</td>
+                <td>[Fill in count]</td>
+              </tr>
+              <tr>
+                <td>Amharic documents</td>
+                <td>[Fill in count]</td>
+              </tr>
+            </tbody>
+          </table>
 
           <h2>Getting Started</h2>
           

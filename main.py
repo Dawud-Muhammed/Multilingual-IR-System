@@ -5,6 +5,7 @@ from fastapi import FastAPI, Request
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from api.language_detection import router as language_detection_router
 from api.search import router as search_router
 from api.upload import router as upload_router
 from database import init_db
@@ -24,6 +25,7 @@ templates = Jinja2Templates(directory=templates_dir)
 
 app.include_router(upload_router, prefix="/api", tags=["upload"])
 app.include_router(search_router, prefix="/api", tags=["search"])
+app.include_router(language_detection_router, prefix="/api", tags=["language-detection"])
 
 
 @app.on_event("startup")
